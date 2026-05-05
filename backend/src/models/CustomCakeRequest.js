@@ -2,34 +2,43 @@ import mongoose from "mongoose";
 
 const customCakeRequestSchema = new mongoose.Schema(
   {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-    // Chi tiết yêu cầu
-    description: { type: String, default: "" },  // mô tả tổng thể (frontend gửi lên)
-    size: String,
-    shape: String,
-    cakeFlavor: String,
-    topping: String,
-    colorTheme: String,
-    priceMin: Number,
-    priceMax: Number,
-    deliveryDate: Date,
-    note: String,
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+
+    // Chi tiết bánh
+    description: { type: String, default: "" },
+    size: { type: String },
+    shape: { type: String },
+    cakeFlavor: { type: String },
+    topping: { type: String },
+    decor: { type: String },
+    colorTheme: { type: String },
+    priceMin: { type: Number },
+    priceMax: { type: Number },
+    deliveryDate: { type: Date },
+    note: { type: String },
+
+    // Thông tin kho + giá AI tính
+    aiSuggestedPrice: { type: Number },
+    inventoryFeasible: { type: Boolean, default: true },
+    inventoryMissing: { type: [String], default: [] },
 
     // Admin xử lý
     status: {
       type: String,
-      enum: ["pending", "quoted", "accepted", "rejected", "completed"],
+      enum: [
+        "pending",
+        "quoted",
+        "accepted",
+        "rejected",
+        "completed",
+        "cancelled",
+      ],
       default: "pending",
     },
-    quotedPrice: { type: Number },       // admin báo giá
-    adminNote:   { type: String },        // ghi chú của admin (từ chối / báo giá)
-    aiSuggestedPrice: Number,
+    quotedPrice: { type: Number },
+    adminNote: { type: String },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("CustomCakeRequest", customCakeRequestSchema);

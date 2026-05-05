@@ -2,10 +2,14 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
 
 export const getAdminToken = () =>
   typeof window === "undefined" ? null : localStorage.getItem("adminToken");
-export const setAdminToken = (t: string) => localStorage.setItem("adminToken", t);
+export const setAdminToken = (t: string) =>
+  localStorage.setItem("adminToken", t);
 export const removeAdminToken = () => localStorage.removeItem("adminToken");
 
-async function adminFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function adminFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
   const token = getAdminToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -21,7 +25,9 @@ async function adminFetch<T>(path: string, options: RequestInit = {}): Promise<T
     throw new Error("Unauthorized");
   }
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: "Lỗi không xác định" }));
+    const err = await res
+      .json()
+      .catch(() => ({ message: "Lỗi không xác định" }));
     throw new Error(err.message || `HTTP ${res.status}`);
   }
   if (res.status === 204) return {} as T;
@@ -31,10 +37,13 @@ async function adminFetch<T>(path: string, options: RequestInit = {}): Promise<T
 // ── AUTH ─────────────────────────────────────────────────────────────────────
 export const adminAuthApi = {
   login: async (data: { email: string; password: string }) => {
-    const res = await adminFetch<{ accessToken: string; user: AdminUser }>("/admin/auth/login", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
+    const res = await adminFetch<{ accessToken: string; user: AdminUser }>(
+      "/admin/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
     if (res.accessToken) setAdminToken(res.accessToken);
     return res;
   },
@@ -54,7 +63,14 @@ export interface AdminUser {
 
 export interface DashboardData {
   users: { total: number };
-  orders: { total: number; pending: number; confirmed: number; shipping: number; completed: number; cancelled: number };
+  orders: {
+    total: number;
+    pending: number;
+    confirmed: number;
+    shipping: number;
+    completed: number;
+    cancelled: number;
+  };
   revenue: { total: number };
   products: { total: number; active: number; customizable: number };
   customCakes: { pending: number; quoted: number; completed: number };
@@ -62,9 +78,14 @@ export interface DashboardData {
 }
 
 export interface AdminProduct {
-  _id: string; name: string; description: string; basePrice: number;
+  _id: string;
+  name: string;
+  description: string;
+  basePrice: number;
   category: { _id: string; name: string; slug: string } | string;
-  isCustomizable: boolean; status: "active" | "inactive"; createdAt: string;
+  isCustomizable: boolean;
+  status: "active" | "inactive";
+  createdAt: string;
 }
 export interface AdminProductDetail {
   product: AdminProduct;
@@ -73,35 +94,78 @@ export interface AdminProductDetail {
 }
 
 export interface AdminCategory {
-  _id: string; name: string; slug: string; description?: string;
-  isActive: boolean; isDeleted: boolean; createdAt: string;
+  _id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdAt: string;
 }
 
 export interface AdminOrder {
-  _id: string; totalPrice: number;
+  _id: string;
+  totalPrice: number;
   shippingFee?: number;
   discount?: number;
   status: "pending" | "confirmed" | "shipping" | "completed" | "cancelled";
-  orderType: "normal" | "custom"; createdAt: string;
+  orderType: "normal" | "custom";
+  createdAt: string;
   user?: { _id: string; displayName: string; email: string; phone: string };
   address?: { receiverName: string; phone: string; address: string };
   paymentMethod?: "cod" | "momo" | "vnpay" | null;
-  orderItems?: { product?: { name: string }; customRequest?: { description: string }; quantity: number }[];
+  orderItems?: {
+    product?: { name: string };
+    customRequest?: { description: string };
+    quantity: number;
+  }[];
 }
 export interface AdminOrderDetail {
   order: AdminOrder;
-  items: { _id: string; product?: AdminProduct; variant?: { _id: string; size: string; serving: string; price: number }; price: number; quantity: number }[];
+  items: {
+    _id: string;
+    product?: AdminProduct;
+    variant?: { _id: string; size: string; serving: string; price: number };
+    price: number;
+    quantity: number;
+  }[];
 }
 
 export interface AdminUserItem {
-  _id: string; username: string; email: string; phone: string;
-  displayName: string; status: "active" | "inactive" | "deleted";
-  role: string; createdAt: string; avatarUrl?: string;
+  _id: string;
+  username: string;
+  email: string;
+  phone: string;
+  displayName: string;
+  status: "active" | "inactive" | "deleted";
+  role: string;
+  createdAt: string;
+  avatarUrl?: string;
 }
 
 export interface CustomCakeRequest {
-  _id: string; status: "pending" | "quoted" | "accepted" | "rejected" | "completed";
-  description: string; note?: string; quotedPrice?: number; adminNote?: string;
+  _id: string;
+  status:
+    | "pending"
+    | "quoted"
+    | "accepted"
+    | "rejected"
+    | "in_progress"
+    | "completed"
+    | "cancelled";
+  description: string;
+  note?: string;
+  size?: string;
+  toppings?: string[];
+  decor?: string;
+  deliveryDate?: string;
+  estimatedPrice?: number;
+  quotedPrice?: number;
+  adminNote?: string;
+  aiRawJson?: any;
+  inventoryFeasible?: boolean;
+  inventoryMissing?: string[];
+  inventoryDeducted?: boolean;
   createdAt: string;
   user?: { _id: string; displayName: string; email: string; phone: string };
 }
@@ -110,37 +174,59 @@ export interface CustomCakeRequest {
 export const adminDashboardApi = {
   get: () => adminFetch<DashboardData>("/admin/dashboards"),
   getMonthlyRevenue: (year?: number) =>
-    adminFetch<{ year: number; monthly: { month: string; revenue: number; orders: number }[] }>(
-      `/admin/dashboards/monthly-revenue${year ? `?year=${year}` : ""}`
-    ),
+    adminFetch<{
+      year: number;
+      monthly: { month: string; revenue: number; orders: number }[];
+    }>(`/admin/dashboards/monthly-revenue${year ? `?year=${year}` : ""}`),
   getDailyRevenue: (year?: number, month?: number) => {
     const params = new URLSearchParams();
-    if (year)  params.set("year",  String(year));
+    if (year) params.set("year", String(year));
     if (month) params.set("month", String(month));
-    return adminFetch<{ year: number; month: number; daily: { day: string; revenue: number; orders: number }[] }>(
-      `/admin/dashboards/daily-revenue?${params.toString()}`
-    );
+    return adminFetch<{
+      year: number;
+      month: number;
+      daily: { day: string; revenue: number; orders: number }[];
+    }>(`/admin/dashboards/daily-revenue?${params.toString()}`);
   },
   getWeeklyRevenue: (year?: number, month?: number) => {
     const params = new URLSearchParams();
-    if (year)  params.set("year",  String(year));
+    if (year) params.set("year", String(year));
     if (month) params.set("month", String(month));
-    return adminFetch<{ year: number; month: number; weekly: { week: string; revenue: number; orders: number }[] }>(
-      `/admin/dashboards/weekly-revenue?${params.toString()}`
-    );
+    return adminFetch<{
+      year: number;
+      month: number;
+      weekly: { week: string; revenue: number; orders: number }[];
+    }>(`/admin/dashboards/weekly-revenue?${params.toString()}`);
   },
   getTopProducts: (limit = 5) =>
-    adminFetch<{ topProducts: { productId: string; name: string; totalQuantity: number; totalRevenue: number }[] }>(
-      `/admin/dashboards/top-products?limit=${limit}`
-    ),
+    adminFetch<{
+      topProducts: {
+        productId: string;
+        name: string;
+        totalQuantity: number;
+        totalRevenue: number;
+      }[];
+    }>(`/admin/dashboards/top-products?limit=${limit}`),
   getTopCustomers: (limit = 5) =>
-    adminFetch<{ topCustomers: { userId: string; name: string; email: string; totalOrders: number; totalSpent: number }[] }>(
-      `/admin/dashboards/top-customers?limit=${limit}`
-    ),
+    adminFetch<{
+      topCustomers: {
+        userId: string;
+        name: string;
+        email: string;
+        totalOrders: number;
+        totalSpent: number;
+      }[];
+    }>(`/admin/dashboards/top-customers?limit=${limit}`),
 };
 
 // ── INVENTORY ────────────────────────────────────────────────────────────────
-export type IngredientCategory = "bot_duong" | "chat_long" | "trung_sua" | "trang_tri" | "bao_bi" | "khac";
+export type IngredientCategory =
+  | "bot_duong"
+  | "chat_long"
+  | "trung_sua"
+  | "trang_tri"
+  | "bao_bi"
+  | "khac";
 
 export const INGREDIENT_CATEGORIES: Record<IngredientCategory, string> = {
   bot_duong: "Bột & Đường",
@@ -173,7 +259,9 @@ export type MovementType = "import" | "export" | "spoilage" | "adjust";
 
 export interface InventoryLog {
   _id: string;
-  ingredient: { _id: string; name: string; unit: string; category: string } | string;
+  ingredient:
+    | { _id: string; name: string; unit: string; category: string }
+    | string;
   ingredientName: string;
   ingredientUnit: string;
   type: MovementType;
@@ -200,7 +288,13 @@ export interface InventoryStats {
 
 export interface ExpiryAlert {
   ingredient: { _id: string; name: string; unit: string; stock: number };
-  batches: { _id: string; quantity: number; expiryDate: string; batchNote: string; daysLeft: number }[];
+  batches: {
+    _id: string;
+    quantity: number;
+    expiryDate: string;
+    batchNote: string;
+    daysLeft: number;
+  }[];
 }
 
 export interface LogsResponse {
@@ -213,39 +307,75 @@ export interface LogsResponse {
 export const adminInventoryApi = {
   getStats: () => adminFetch<InventoryStats>("/admin/inventory/stats"),
 
-  getAll: (params?: { category?: string; lowStock?: string; search?: string }) => {
+  getAll: (params?: {
+    category?: string;
+    lowStock?: string;
+    search?: string;
+  }) => {
     const q = new URLSearchParams();
     if (params?.category) q.set("category", params.category);
     if (params?.lowStock) q.set("lowStock", params.lowStock);
     if (params?.search) q.set("search", params.search);
     const qs = q.toString();
-    return adminFetch<{ ingredients: Ingredient[] }>(`/admin/inventory${qs ? `?${qs}` : ""}`);
+    return adminFetch<{ ingredients: Ingredient[] }>(
+      `/admin/inventory${qs ? `?${qs}` : ""}`,
+    );
   },
 
   create: (data: {
-    name: string; unit: string; category?: string; stock?: number;
-    minThreshold?: number; costPrice?: number; supplier?: string; note?: string;
-  }) => adminFetch<{ ingredient: Ingredient }>("/admin/inventory", {
-    method: "POST", body: JSON.stringify(data),
-  }),
-
-  update: (id: string, data: Partial<Omit<Ingredient, "_id" | "createdAt" | "stock">>) =>
-    adminFetch<{ ingredient: Ingredient }>(`/admin/inventory/${id}`, {
-      method: "PUT", body: JSON.stringify(data),
+    name: string;
+    unit: string;
+    category?: string;
+    stock?: number;
+    minThreshold?: number;
+    costPrice?: number;
+    supplier?: string;
+    note?: string;
+  }) =>
+    adminFetch<{ ingredient: Ingredient }>("/admin/inventory", {
+      method: "POST",
+      body: JSON.stringify(data),
     }),
 
-  delete: (id: string) => adminFetch(`/admin/inventory/${id}`, { method: "DELETE" }),
+  update: (
+    id: string,
+    data: Partial<Omit<Ingredient, "_id" | "createdAt" | "stock">>,
+  ) =>
+    adminFetch<{ ingredient: Ingredient }>(`/admin/inventory/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
 
-  movement: (id: string, data: {
-    type: MovementType; quantity: number; reason?: string;
-    costPrice?: number; supplier?: string; expiryDate?: string; batchNote?: string;
-  }) => adminFetch<{ ingredient: Ingredient; log: InventoryLog }>(`/admin/inventory/${id}/movement`, {
-    method: "POST", body: JSON.stringify(data),
-  }),
+  delete: (id: string) =>
+    adminFetch(`/admin/inventory/${id}`, { method: "DELETE" }),
+
+  movement: (
+    id: string,
+    data: {
+      type: MovementType;
+      quantity: number;
+      reason?: string;
+      costPrice?: number;
+      supplier?: string;
+      expiryDate?: string;
+      batchNote?: string;
+    },
+  ) =>
+    adminFetch<{ ingredient: Ingredient; log: InventoryLog }>(
+      `/admin/inventory/${id}/movement`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    ),
 
   getLogs: (params?: {
-    ingredientId?: string; type?: string; fromDate?: string; toDate?: string;
-    page?: number; limit?: number;
+    ingredientId?: string;
+    type?: string;
+    fromDate?: string;
+    toDate?: string;
+    page?: number;
+    limit?: number;
   }) => {
     const q = new URLSearchParams();
     if (params?.ingredientId) q.set("ingredientId", params.ingredientId);
@@ -257,7 +387,8 @@ export const adminInventoryApi = {
     return adminFetch<LogsResponse>(`/admin/inventory/logs?${q}`);
   },
 
-  getExpiryAlerts: () => adminFetch<{ alerts: ExpiryAlert[] }>("/admin/inventory/expiry-alerts"),
+  getExpiryAlerts: () =>
+    adminFetch<{ alerts: ExpiryAlert[] }>("/admin/inventory/expiry-alerts"),
 
   exportCSV: (token: string) => {
     const url = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api"}/admin/inventory/export-csv`;
@@ -278,7 +409,10 @@ export const adminInventoryApi = {
       });
   },
 
-  exportLogsCSV: (token: string, params?: { fromDate?: string; toDate?: string; type?: string }) => {
+  exportLogsCSV: (
+    token: string,
+    params?: { fromDate?: string; toDate?: string; type?: string },
+  ) => {
     const q = new URLSearchParams();
     if (params?.fromDate) q.set("fromDate", params.fromDate);
     if (params?.toDate) q.set("toDate", params.toDate);
@@ -297,9 +431,19 @@ export const adminInventoryApi = {
       });
   },
 
-  importExcel: (file: File): Promise<{
-    success: number; failed: number;
-    results: { row: number; name: string; quantity: number; unit: string; stockAfter: number; isNew: boolean }[];
+  importExcel: (
+    file: File,
+  ): Promise<{
+    success: number;
+    failed: number;
+    results: {
+      row: number;
+      name: string;
+      quantity: number;
+      unit: string;
+      stockAfter: number;
+      isNew: boolean;
+    }[];
     errors: { row: number; name?: string; message: string }[];
   }> => {
     const token = getAdminToken();
@@ -320,29 +464,74 @@ export const adminInventoryApi = {
 
 // ── PRODUCTS ─────────────────────────────────────────────────────────────────
 export const adminProductApi = {
-  getAll: (params?: { page?: number; limit?: number; keyword?: string; category?: string }) => {
+  getAll: (params?: {
+    page?: number;
+    limit?: number;
+    keyword?: string;
+    category?: string;
+  }) => {
     const q = new URLSearchParams();
     if (params?.page) q.set("page", String(params.page));
     if (params?.limit) q.set("limit", String(params.limit));
     if (params?.keyword) q.set("keyword", params.keyword);
     if (params?.category) q.set("category", params.category);
-    return adminFetch<{ data: AdminProduct[]; total: number; page: number; totalPages: number }>(`/admin/products?${q}`);
+    return adminFetch<{
+      data: AdminProduct[];
+      total: number;
+      page: number;
+      totalPages: number;
+    }>(`/admin/products?${q}`);
   },
-  getById: (id: string) => adminFetch<AdminProductDetail>(`/admin/products/${id}`),
-  create: (data: { name: string; description: string; basePrice: number; category: string; isCustomizable: boolean }) =>
-    adminFetch<{ product: AdminProduct }>("/admin/products", { method: "POST", body: JSON.stringify(data) }),
+  getById: (id: string) =>
+    adminFetch<AdminProductDetail>(`/admin/products/${id}`),
+  create: (data: {
+    name: string;
+    description: string;
+    basePrice: number;
+    category: string;
+    isCustomizable: boolean;
+  }) =>
+    adminFetch<{ product: AdminProduct }>("/admin/products", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   update: (id: string, data: Partial<AdminProduct>) =>
-    adminFetch<{ product: AdminProduct }>(`/admin/products/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-  hide: (id: string) => adminFetch(`/admin/products/${id}/hide`, { method: "PATCH" }),
-  show: (id: string) => adminFetch(`/admin/products/${id}/show`, { method: "PATCH" }),
-  delete: (id: string) => adminFetch(`/admin/products/${id}`, { method: "DELETE" }),
-  addVariant: (data: { productId: string; size: string; serving: string; price: number }) =>
-    adminFetch("/admin/products/variant/add", { method: "POST", body: JSON.stringify(data) }),
-  deleteVariant: (id: string) => adminFetch(`/admin/products/variant/${id}`, { method: "DELETE" }),
-  addImage: (data: { productId: string; imageUrl?: string; imageBase64?: string; isMain: boolean }) =>
-    adminFetch("/admin/products/image/add", { method: "POST", body: JSON.stringify(data) }),
-  deleteImage: (id: string) => adminFetch(`/admin/products/image/${id}`, { method: "DELETE" }),
-  setMainImage: (id: string) => adminFetch(`/admin/products/image/${id}/main`, { method: "PATCH" }),
+    adminFetch<{ product: AdminProduct }>(`/admin/products/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  hide: (id: string) =>
+    adminFetch(`/admin/products/${id}/hide`, { method: "PATCH" }),
+  show: (id: string) =>
+    adminFetch(`/admin/products/${id}/show`, { method: "PATCH" }),
+  delete: (id: string) =>
+    adminFetch(`/admin/products/${id}`, { method: "DELETE" }),
+  addVariant: (data: {
+    productId: string;
+    size: string;
+    serving: string;
+    price: number;
+  }) =>
+    adminFetch("/admin/products/variant/add", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  deleteVariant: (id: string) =>
+    adminFetch(`/admin/products/variant/${id}`, { method: "DELETE" }),
+  addImage: (data: {
+    productId: string;
+    imageUrl?: string;
+    imageBase64?: string;
+    isMain: boolean;
+  }) =>
+    adminFetch("/admin/products/image/add", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  deleteImage: (id: string) =>
+    adminFetch(`/admin/products/image/${id}`, { method: "DELETE" }),
+  setMainImage: (id: string) =>
+    adminFetch(`/admin/products/image/${id}/main`, { method: "PATCH" }),
 };
 
 // ── CATEGORIES ───────────────────────────────────────────────────────────────
@@ -352,19 +541,40 @@ export const adminCategoryApi = {
     if (params?.page) q.set("page", String(params.page));
     if (params?.limit) q.set("limit", String(params.limit));
     if (params?.keyword) q.set("keyword", params.keyword || "");
-    return adminFetch<{ categories: AdminCategory[]; total: number; totalPages: number }>(`/admin/categories?${q}`);
+    return adminFetch<{
+      categories: AdminCategory[];
+      total: number;
+      totalPages: number;
+    }>(`/admin/categories?${q}`);
   },
   create: (data: { name: string; description?: string }) =>
-    adminFetch<AdminCategory>("/admin/categories", { method: "POST", body: JSON.stringify(data) }),
-  update: (id: string, data: { name?: string; description?: string; isActive?: boolean }) =>
-    adminFetch<AdminCategory>(`/admin/categories/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-  delete: (id: string) => adminFetch(`/admin/categories/${id}`, { method: "DELETE" }),
-  toggle: (id: string) => adminFetch<AdminCategory>(`/admin/categories/${id}/toggle`, { method: "PATCH" }),
+    adminFetch<AdminCategory>("/admin/categories", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  update: (
+    id: string,
+    data: { name?: string; description?: string; isActive?: boolean },
+  ) =>
+    adminFetch<AdminCategory>(`/admin/categories/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  delete: (id: string) =>
+    adminFetch(`/admin/categories/${id}`, { method: "DELETE" }),
+  toggle: (id: string) =>
+    adminFetch<AdminCategory>(`/admin/categories/${id}/toggle`, {
+      method: "PATCH",
+    }),
 };
 
 // ── ORDERS ───────────────────────────────────────────────────────────────────
 export const adminOrderApi = {
-  getAll: (params?: { status?: string; fromDate?: string; toDate?: string }) => {
+  getAll: (params?: {
+    status?: string;
+    fromDate?: string;
+    toDate?: string;
+  }) => {
     const q = new URLSearchParams();
     if (params?.status) q.set("status", params.status);
     if (params?.fromDate) q.set("fromDate", params.fromDate);
@@ -373,10 +583,21 @@ export const adminOrderApi = {
   },
   getById: (id: string) => adminFetch<AdminOrderDetail>(`/admin/orders/${id}`),
   updateStatus: (id: string, status: string) =>
-    adminFetch(`/admin/orders/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
+    adminFetch(`/admin/orders/${id}/status`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    }),
   cancel: (id: string, reason?: string) =>
-    adminFetch(`/admin/orders/${id}/cancel`, { method: "PUT", body: JSON.stringify({ reason }) }),
-  getStats: () => adminFetch<{ totalOrders: number; completedOrders: number; totalRevenue: number }>("/admin/orders/statistics"),
+    adminFetch(`/admin/orders/${id}/cancel`, {
+      method: "PUT",
+      body: JSON.stringify({ reason }),
+    }),
+  getStats: () =>
+    adminFetch<{
+      totalOrders: number;
+      completedOrders: number;
+      totalRevenue: number;
+    }>("/admin/orders/statistics"),
 };
 
 // ── USERS ────────────────────────────────────────────────────────────────────
@@ -386,14 +607,34 @@ export const adminUserApi = {
     if (params?.page) q.set("page", String(params.page));
     if (params?.limit) q.set("limit", String(params.limit));
     if (params?.keyword) q.set("keyword", params.keyword || "");
-    return adminFetch<{ data: AdminUserItem[]; total: number; totalPages: number }>(`/admin/users?${q}`);
+    return adminFetch<{
+      data: AdminUserItem[];
+      total: number;
+      totalPages: number;
+    }>(`/admin/users?${q}`);
   },
-  getById: (id: string) => adminFetch<{ user: AdminUserItem; role: string; orders: AdminOrder[]; totalSpent: number }>(`/admin/users/${id}`),
-  update: (id: string, data: { displayName?: string; phone?: string; status?: string }) =>
-    adminFetch(`/admin/users/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-  toggleStatus: (id: string) => adminFetch(`/admin/users/${id}/status`, { method: "PATCH" }),
+  getById: (id: string) =>
+    adminFetch<{
+      user: AdminUserItem;
+      role: string;
+      orders: AdminOrder[];
+      totalSpent: number;
+    }>(`/admin/users/${id}`),
+  update: (
+    id: string,
+    data: { displayName?: string; phone?: string; status?: string },
+  ) =>
+    adminFetch(`/admin/users/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  toggleStatus: (id: string) =>
+    adminFetch(`/admin/users/${id}/status`, { method: "PATCH" }),
   assignRole: (id: string, roleName: string) =>
-    adminFetch(`/admin/users/${id}/role`, { method: "PATCH", body: JSON.stringify({ roleName }) }),
+    adminFetch(`/admin/users/${id}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ roleName }),
+    }),
 };
 
 // ── CUSTOM CAKES ─────────────────────────────────────────────────────────────
@@ -403,32 +644,81 @@ export const adminCustomCakeApi = {
     if (params?.status) q.set("status", params.status);
     return adminFetch<CustomCakeRequest[]>(`/admin/custom-cakes?${q}`);
   },
-  getById: (id: string) => adminFetch<{ request: CustomCakeRequest; images: { imageUrl: string }[] }>(`/admin/custom-cakes/${id}`),
+  getById: (id: string) =>
+    adminFetch<{ request: CustomCakeRequest; images: { imageUrl: string }[] }>(
+      `/admin/custom-cakes/${id}`,
+    ),
   quote: (id: string, data: { price: number; note?: string }) =>
-    adminFetch(`/admin/custom-cakes/${id}/quote`, { method: "PUT", body: JSON.stringify(data) }),
-  reject: (id: string, reason?: string) =>
-    adminFetch(`/admin/custom-cakes/${id}/reject`, { method: "PUT", body: JSON.stringify({ reason }) }),
-  complete: (id: string) => adminFetch(`/admin/custom-cakes/${id}/complete`, { method: "PUT" }),
+    adminFetch(`/admin/custom-cakes/${id}/quote`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  // action: gọi một trong các endpoint: accept | reject | start | complete
+  action: (id: string, actionKey: string, body?: Record<string, any>) =>
+    adminFetch(`/admin/custom-cakes/${id}/${actionKey}`, {
+      method: "PUT",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
 };
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
 export const formatPrice = (p: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(p);
+  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
+    p,
+  );
 
 export const ORDER_STATUS: Record<string, { label: string; color: string }> = {
-  pending:   { label: "Chờ xác nhận", color: "text-yellow-700 bg-yellow-50 border-yellow-200" },
-  confirmed: { label: "Đã xác nhận",  color: "text-blue-700 bg-blue-50 border-blue-200" },
-  shipping:  { label: "Đang giao",    color: "text-purple-700 bg-purple-50 border-purple-200" },
-  completed: { label: "Hoàn thành",   color: "text-green-700 bg-green-50 border-green-200" },
-  cancelled: { label: "Đã hủy",       color: "text-red-700 bg-red-50 border-red-200" },
+  pending: {
+    label: "Chờ xác nhận",
+    color: "text-yellow-700 bg-yellow-50 border-yellow-200",
+  },
+  confirmed: {
+    label: "Đã xác nhận",
+    color: "text-blue-700 bg-blue-50 border-blue-200",
+  },
+  shipping: {
+    label: "Đang giao",
+    color: "text-purple-700 bg-purple-50 border-purple-200",
+  },
+  completed: {
+    label: "Hoàn thành",
+    color: "text-green-700 bg-green-50 border-green-200",
+  },
+  cancelled: {
+    label: "Đã hủy",
+    color: "text-red-700 bg-red-50 border-red-200",
+  },
 };
 
 export const CUSTOM_STATUS: Record<string, { label: string; color: string }> = {
-  pending:   { label: "Chờ xử lý",  color: "text-yellow-700 bg-yellow-50 border-yellow-200" },
-  quoted:    { label: "Đã báo giá", color: "text-blue-700 bg-blue-50 border-blue-200" },
-  accepted:  { label: "Đã chấp nhận", color: "text-indigo-700 bg-indigo-50 border-indigo-200" },
-  rejected:  { label: "Từ chối",    color: "text-red-700 bg-red-50 border-red-200" },
-  completed: { label: "Hoàn thành", color: "text-green-700 bg-green-50 border-green-200" },
+  pending: {
+    label: "Chờ xử lý",
+    color: "text-yellow-700 bg-yellow-50 border-yellow-200",
+  },
+  quoted: {
+    label: "Đã báo giá",
+    color: "text-blue-700 bg-blue-50 border-blue-200",
+  },
+  accepted: {
+    label: "Đã chấp nhận",
+    color: "text-indigo-700 bg-indigo-50 border-indigo-200",
+  },
+  in_progress: {
+    label: "Đang làm",
+    color: "text-orange-700 bg-orange-50 border-orange-200",
+  },
+  completed: {
+    label: "Hoàn thành",
+    color: "text-green-700 bg-green-50 border-green-200",
+  },
+  rejected: {
+    label: "Từ chối",
+    color: "text-red-700 bg-red-50 border-red-200",
+  },
+  cancelled: {
+    label: "Đã hủy",
+    color: "text-gray-600 bg-gray-50 border-gray-200",
+  },
 };
 
 // ── ADMIN CHAT ────────────────────────────────────────────────────────────────
@@ -452,10 +742,17 @@ export interface AdminChatSession {
 
 export const adminChatApi = {
   getAll: () => adminFetch<AdminChatSession[]>("/admin/chats"),
-  getDetail: (id: string) => adminFetch<{ chat: AdminChatSession; messages: AdminChatMessage[] }>(`/admin/chats/${id}`),
+  getDetail: (id: string) =>
+    adminFetch<{ chat: AdminChatSession; messages: AdminChatMessage[] }>(
+      `/admin/chats/${id}`,
+    ),
   sendMessage: (id: string, message: string) =>
-    adminFetch<AdminChatMessage>(`/admin/chats/${id}/message`, { method: "POST", body: JSON.stringify({ message }) }),
-  closeChat: (id: string) => adminFetch(`/admin/chats/${id}/close`, { method: "PUT" }),
+    adminFetch<AdminChatMessage>(`/admin/chats/${id}/message`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+  closeChat: (id: string) =>
+    adminFetch(`/admin/chats/${id}/close`, { method: "PUT" }),
 };
 
 // ── ADMIN VOUCHER ─────────────────────────────────────────────────────────────
@@ -479,14 +776,27 @@ export const adminVoucherApi = {
   getAll: (params?: { search?: string; isActive?: string }) => {
     const q = new URLSearchParams();
     if (params?.search) q.set("search", params.search);
-    if (params?.isActive !== undefined && params.isActive !== "") q.set("isActive", params.isActive);
-    return adminFetch<AdminVoucher[]>(`/admin/vouchers${q.toString() ? "?" + q.toString() : ""}`);
+    if (params?.isActive !== undefined && params.isActive !== "")
+      q.set("isActive", params.isActive);
+    return adminFetch<AdminVoucher[]>(
+      `/admin/vouchers${q.toString() ? "?" + q.toString() : ""}`,
+    );
   },
   getById: (id: string) => adminFetch<AdminVoucher>(`/admin/vouchers/${id}`),
   create: (data: Partial<AdminVoucher>) =>
-    adminFetch<{ message: string; voucher: AdminVoucher }>("/admin/vouchers", { method: "POST", body: JSON.stringify(data) }),
+    adminFetch<{ message: string; voucher: AdminVoucher }>("/admin/vouchers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   update: (id: string, data: Partial<AdminVoucher>) =>
-    adminFetch<{ message: string; voucher: AdminVoucher }>(`/admin/vouchers/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-  delete: (id: string) => adminFetch(`/admin/vouchers/${id}`, { method: "DELETE" }),
-  toggle: (id: string) => adminFetch<{ isActive: boolean }>(`/admin/vouchers/${id}/toggle`, { method: "PATCH" }),
+    adminFetch<{ message: string; voucher: AdminVoucher }>(
+      `/admin/vouchers/${id}`,
+      { method: "PUT", body: JSON.stringify(data) },
+    ),
+  delete: (id: string) =>
+    adminFetch(`/admin/vouchers/${id}`, { method: "DELETE" }),
+  toggle: (id: string) =>
+    adminFetch<{ isActive: boolean }>(`/admin/vouchers/${id}/toggle`, {
+      method: "PATCH",
+    }),
 };
